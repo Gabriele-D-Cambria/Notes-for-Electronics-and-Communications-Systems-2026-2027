@@ -54,9 +54,7 @@ the transmitted signal is _non-negligible_.
 
 Rayleigh fading is a **deep fade** channel model.
 
-<!-- TODO: add the figure of Rayleigh fading -->
-
-<img class="" src="./images/diversity/rayleigh-fading.png"
+<img class="20" src="./images/diversity/rayleigh-fading.png"
       alt="Rayleigh Fading">
 
 Diversity techniques are used to migrate the effects of fading,
@@ -276,7 +274,6 @@ is $L = 3$: one current but and two (i.e., $L-1$) stored bits.
 
 </div>
 <div class="">
-    <!-- TODO: add the figure of convolutional codes -->
 <img class="80" src="./images/diversity/convolutional-code.png"
       alt="Convolutional Code">
 </div>
@@ -322,9 +319,7 @@ state at step $i$ is defined by:
 - The _state_ of the encoder, which is defined by the content of the memory
   cells of the shift register.
 
-<!-- TODO: add the figure of convolutional codes -->
-
-<img class="80" src="./images/diversity/convolutional-code-states.png"
+<img class="30" src="./images/diversity/convolutional-code-states.png"
       alt="Convolutional Code States">
 
 #### 2.7.1.1. Trellis Diagram
@@ -334,8 +329,8 @@ represents the _evolution of the encoder states_ as a **function of time**.
 
 Each input sequence defines a path, starting from the **initial state**.
 
-<figure class="">
-<img class="" src="./images/diversity/convolutional-code-trellis.png"
+<figure class="75">
+<img class="40" src="./images/diversity/convolutional-code-trellis.png"
       alt="Convolutional Code Trellis">
 <figcaption>
 
@@ -529,7 +524,7 @@ are able to resolve ambiguities.
 Feedback in decoding circuit allows for multiple iterations, improving
 further bit error performance.
 
-<img class="" src="./images/diversity/turbo-codes-error-rates.png"
+<img class="30" src="./images/diversity/turbo-codes-error-rates.png"
       alt="Turbo Codes Error Rate">
 
 However, the iterative decoding process introduces a **large latency**,
