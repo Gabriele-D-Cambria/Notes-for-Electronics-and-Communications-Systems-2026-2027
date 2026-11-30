@@ -24,7 +24,11 @@ title: Diversity Techniques for Wireless Communications
       - [2.7.2.1. Viterbi Algorithm](#2721-viterbi-algorithm)
   - [2.8. Interleaving](#28-interleaving)
   - [2.9. Turbo Codes and LDPC](#29-turbo-codes-and-ldpc)
-  <!--toc:end-->
+- [3. Frequency Diversity](#3-frequency-diversity)
+  - [3.1. Modulation Coding Rate and Spectral Efficiency](#31-modulation-coding-rate-and-spectral-efficiency)
+  - [3.2. Adaptive Modulation and Coding](#32-adaptive-modulation-and-coding)
+- [4. Spatial Diversity](#4-spatial-diversity)
+<!--toc:end-->
 
 # 2. Diversity Techniques for Wireless Communications
 
@@ -539,3 +543,239 @@ Quality of Service (QoS):
   playback (low BER)
 - **Large Block Sizes** $(K \sim 16000\;\text{bits})$: Can be used for file
   transfer (very low BER)
+
+# 3. Frequency Diversity
+
+As we have said many times, OFDM is good to address frequence selectivity, but does
+not remove fading.
+
+After CP removal and the FFT, the signal received on sub-carrier $n$ is:
+
+$$
+R[n] = H[n]S[n] + W[n]
+$$
+
+Meaning that some sub-carriers may experience deep fades, losing SNR.
+
+The principle behind frequency diversity is to use **redundant transmissions over
+frequency regions with _weakly correlated fading_**.
+
+Of course, this frequency separation must be sufficiently large relative to the
+coherence bandwidth $B_c$.
+
+The receiver will jointly exploit the observation, recovering the signal from different
+sub-carriers, and improving the overall SNR.
+
+<img class="30" src="./images/diversity/frequency-diversity.png"
+      alt="Frequency Diversity">
+
+We can also use an encoder to introduce $n$ redundant coded bits to our $k$ information
+bits, and transmit them over different sub-carriers.
+
+For example, let's use an _interleaved block code_ with $k =2$, $n = 3$ and $G$:
+
+$$
+G = \begin{bmatrix}
+  1 & 0 & 1 \\
+  0 & 1 & 1
+\end{bmatrix}
+$$
+
+The word $u = [1\;0]$ will be mapped as $d = uG = [1\;0\;1]$.
+
+For the sake of this example, let's suppose each bit will be transmitted on a
+different sub-carrier, and the receiver will experience a _deep fade_ on the
+_second sub-carrier_.
+
+In this case, we know that the third bit was computed by **summing the two informative
+bit**, meaning that:
+
+$$
+d_3 = d_1 + d_2 \quad \implies \quad d_2 = d_1 + d_3 = 1 + 1 = 0
+$$
+
+Meaning that our receiver, although it had lost the second bit, was still able to
+recover it from the other two.
+
+This small example still made a lot of assumptions, but it's still a powerful example
+to understand the principle behind frequency diversity.
+
+> [!NOTE]
+> Keep in mind that it is enough to have _deep fade_ on two sub-carriers to be
+> unable to recover the original information.
+
+Let's now formally define some concepts:
+
+- **Frequency diversity**: it consists is spreading a codeword across frequency
+  regions with _weakly correlated fading_ to improve reliability.
+- **Channel adaptation**: it is the process that selects the _modulation order_
+  and _coding rate_ according to channel quality.
+
+For a flat AWGN channel, **Shannon's Capacity** formula gives the maximum
+achievable spectral efficiency:
+
+$$
+\frac{C}{B} = \log_2 \left( 1 + SNR \right) \quad [\text{bits/s}]
+$$
+
+Where the received SNR is the _ratio of signal power to noise power_:
+
+$$
+SNR = \frac{\vert H \vert^2 P}{P_{noise}}
+$$
+
+Where $P$ is the _average transmitted power_ and $P_{noise}$ is the total noise
+power in bandwidth $B$.
+
+## 3.1. Modulation Coding Rate and Spectral Efficiency
+
+In a practical system, the spectral efficiency depends on the _coding rate_ $R_C$
+and the _modulation order_ $M$:
+
+<img class="" src="./images/diversity/modulation-coding-rate-scheme.png"
+      alt="Modulation Coding Rate Scheme">
+
+A channel encoder maps $k$ information bits into $n$ coded bits, which the
+corresponding bit intervals satisfying:
+
+$$
+kT_b = nT_b'
+$$
+
+The relationship between $T_b'$ and the symbol time $T$ corresponds to
+the number of encoded bits $q$:
+
+$$
+T = q \cdot T_b' = \log_2(M) \cdot T_b' \quad \Leftrightarrow \quad T_b' = \frac{T}{\log_2(M)}
+$$
+
+Given also a coding rate $R_c = \frac{k}{n}$, the relationship becomes:
+
+$$
+T = q\cdot \frac{k}{n}\cdot T_b = q\cdot R_c\cdot T_b
+$$
+
+Since it is also true that $R_b =\frac{1}{T_b}$, and $B \approx \frac{1}{T}$ we
+can write the relationship between the source rate and the signal bandwidth as:
+
+$$
+R_b \approx q \cdot R_c \cdot B < C = B \cdot \log_2(1 + SNR)
+$$
+
+Which means that the **modulation order** and the **coding rate** are bounded
+by the following relationship:
+
+$$
+q \cdot R_c < \log_2(1 + SNR)
+$$
+
+## 3.2. Adaptive Modulation and Coding
+
+In practice there is a direct mapping between the measured SNR (through
+a _channel quality indicator_, _CQI_) and the specific modulation
+order and coding rate of a transmission.
+
+<figure class="75">
+<img class="50" src="./images/diversity/modulation-coding-rate-table.png"
+      alt="Modulation Coding Rate Table">
+<figcaption>
+
+Table with typical values for Modulation, Channel Coding Rate and
+Bearer Efficiency for LTE.
+
+N.B. QPSK is the equivalent of 4-QAM.
+
+N.B.B. _Radio Bearer Index_ is a unique quantifier that quantise the SNR, where
+$1$ is the _worst_ and $15$ is the _best_. On mobile phones it is usually
+represented by the number of "bars" in the signal strength indicator.
+
+</figcaption>
+</figure>
+
+What we are exploiting is the fact that multi-carrier transmissions over
+selective channels experience a set of parallel channels with very diverse
+channel gains.
+
+By adapting the _modulation format_, the _coding rate_ or the _power_ of
+each sub-carrier, we can improve the overall quality of the channel.
+
+By averaging the _Channel Gain_ over the bandwidth what happens is that we
+cancel out _small scale fading_ and we are left with just _large scale fading_
+effects: **shadowing** and **path loss**, with the latter being way more
+prevalent in mobile communications. <small>(just remember that at the border of
+a cell we can get attenuation of more that `-100dB`)</small>
+
+> [!TIP]
+> It is possible to retreive such values on our phone by opening the _Phone
+> Dial_ app and writing:
+>
+> - **Android**: `*#*#4636#*#*`
+> - **IPhone**: `*3001#12345#*`
+>
+> Still, some phones may not support this feature, and some carriers may
+> disable it.
+
+# 4. Spatial Diversity
+
+<div class="grid2">
+<div class="">
+
+A MIMO system uses $M$ transmit antennas and $N$ receive antennas.
+
+Under a _narrowband_, _flat-fading_ model, the channel from
+a transmit antenna $t$ to a receive antenna $r$ is represented by a
+single complex coefficient $h_{r,t}$.
+
+The received signal can be expressed using matrix notation as:
+
+$$
+\mathbf{y} = \mathbf{H}\mathbf{x} + \mathbf{n}, \qquad
+\begin{align*}
+  \mathbf{H} \in \Complex^{N\times M} \\
+  [\mathbf{H}]_{r,t} = h_{r,t}
+\end{align*}
+$$
+
+What happens is that each receive antenna observes a **linear combination** of
+the signals transmitted by all antennas, plus noise.
+
+</div>
+<div class="">
+<img class="80" src="./images/diversity/spatial-diversity.png"
+      alt="Spatial Diversity">
+</div>
+</div>
+
+Multiple antennas, separated by a distance at least equal to the coherence distance
+$(\approx \lambda/2)$, can improve the received SNR through **array gain**,
+and improve reliability through **diversity gain**, without requiring additional
+time or frequency resources:
+
+- **Array Gain**: is a SNR improvement obtained through _coherent combining_ or
+  _beam-forming_.
+- **Diversity Gain**: is a reliability improvement obtained by _combining
+  independently faded observations_. It is maximized when the branches _fade
+  independently_.
+  Spacial correlation can reduce the available diversity. In general, since
+  the coherence distance is a function of the wavelength, using higher frequencies
+  allows to pack more antennas in the same space.
+
+> [!NOTE]
+> The improvements are measured relative to a _single-antenna baseline_ under a
+> specified power constraint.
+
+Even if spatial correlation still depends on the _propagation environment_, _array
+geometry_ and _mutual coupling_, we can assume that, using OFDM, we can model
+each sub-carrier as _static and flat-fading_, and the channel coefficients
+$h_{r,t}$ as _independent_ and _identically distributed_ (i.i.d.) complex
+Gaussian random variables.
+
+A consolidate trend is the one to add new band at higher frequencies directly
+on the existing bands:
+
+- WiFi: originally designed at $2.4\;GHz \to \lambda = 12.5\;cm$, added a
+  new band around $5\;GHz \to \lambda = 6\;cm$, and now a new band around
+  $6\;GHz \to \lambda = 5\;cm$.
+- **5G NR** includes both _sub-6 GHz_ and _higher-frequency_ bands.
+  For example, `n78` operates arounf $3.5\;GHz \to \lambda \approx 8.6\;cm$.
+  NR specification also cover frequencies up to $71\;GHz$.
