@@ -107,9 +107,9 @@ The course goals are:
   used for complex system synthesis according to given performance criteria.
 
 - Provide hands-on experience with software tools used for Computer Aided
-  Design (CAD)
+  Design (not if doing the project).
 
-The prerequisites are basic understanding of _Circuits and electronics_ and
+The prerequisites are basic understanding of _Electronics Circuits_ and
 _Logic design_.
 
 ### Communications Structure

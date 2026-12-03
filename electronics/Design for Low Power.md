@@ -32,8 +32,7 @@ title: Design for Low Power
   - [5.4. Run Time Dynamic Frequency and Voltage Scaling](#54-run-time-dynamic-frequency-and-voltage-scaling)
 - [6. Dynamic Thermal Management](#6-dynamic-thermal-management)
   - [6.1. DTM Trigger Mechanisms](#61-dtm-trigger-mechanisms)
-  - [6.2. DTM Initiation and Response Mechanisms](#62-dtm-initiation-and-response-mechanisms)
-  - [6.3. DTM Activation Cycle and Cost Savings](#63-dtm-activation-cycle-and-cost-savings)
+  - [6.2. DTM Activation Cycle and Cost Savings](#62-dtm-activation-cycle-and-cost-savings)
   <!--toc:end-->
 
 # 2. Design for Low Power
@@ -772,41 +771,32 @@ the circuit, we use a **Multiple $V_{DD}$** strategy:
 
 Two supply voltages ($V_{DDH}$ and $V_{DDL}$) are becoming standard (many chips
 already have two supplies: one for the core and one for I/O). However, combining
-multiple supplies introduces a circuit-level issue:
+multiple supplies introduces a circuit-level issue: Whenever a module at the
+lower supply $V_{DDL}$ drives a gate at the higher supply $V_{DDH}$ (**step-up**),
+if $V_{in} = V_{DDL}$ is applied directly to a $V_{DDH}$ gate, the PMOS
+transistor has $V_{SG} = V_{DDH} - V_{DDL}$. If $V_{DDH} - V_{DDL} > |V_{Tp}|$,
+**the PMOS never turns off**, causing huge static short-circuit current.
 
-- Whenever a module at the lower supply $V_{DDL}$ drives a gate at the higher
-  supply $V_{DDH}$ (**step-up**), if $V_{in} = V_{DDL}$ is applied directly to a
-  $V_{DDH}$ gate, the PMOS transistor has $V_{SG} = V_{DDH} - V_{DDL}$. If
-  $V_{DDH} - V_{DDL} > |V_{Tp}|$, **the PMOS never turns off**, causing huge
-  static short-circuit current!
-- Therefore, **level converters** are required for every **step-up** ($V_{DDL}
-  \to V_{DDH}$) interface:
-  - **Cross-coupled PMOS transistors** connected to $V_{DDH}$ perform the level
-    conversion.
-  - **NMOS transistors** are driven by $V_{in}$ and $\overline{V_{in}}$ (generated
-    by an inverter operating on the reduced supply $V_{DDL}$).
-- **Level converters are not needed for a step-down** ($V_{DDH} \to V_{DDL}$)
-  change in voltage.
-- The delay and area overhead of level converters can be mitigated by doing
-  conversions only at register boundaries and **embedding the level conversion
-  inside the flip-flop**.
+Therefore, **level converters** are required for every **step-up** ($V_{DDL}
+\to V_{DDH}$) interface:
 
-<div class="grid2">
-<div class="top">
-<p class="subt">Level Converter Circuit</p>
+- **Cross-coupled PMOS transistors** connected to $V_{DDH}$ perform the level
+  conversion.
+- **NMOS transistors** are driven by $V_{in}$ and $\overline{V_{in}}$ (generated
+  by an inverter operating on the reduced supply $V_{DDL}$).
 
-<img class="60" src="./images/low-power/level-converter.png"
+**Level converters are not needed for a step-down** ($V_{DDH} \to V_{DDL}$)
+change in voltage.
+
+The delay and area overhead of level converters can be mitigated by doing
+conversions only at register boundaries and **embedding the level conversion
+inside the flip-flop**.
+
+<img class="40" src="./images/low-power/level-converter.png"
   alt="Step-up Level Converter Schematic">
 
-</div>
-<div class="top">
-<p class="subt">Clustered Voltage Scaling</p>
-
-<img class="60" src="./images/low-power/clustered-voltage-scaling.png"
-  alt="Clustered Voltage-Scaling Inside a Logic Block">
-
-</div>
-</div>
+<div class="grid2">
+<div class="">
 
 Inside a combinational logic block, minimum energy consumption is achieved when
 **all logic paths become critical** (i.e., have the exact same delay, satisfying
@@ -821,6 +811,15 @@ Voltage-Scaling** (**CVS**):
 - Level conversion back to $V_{DDH}$ is performed inside the **level-converting
   flip-flops** (half-white, half-gray registers) at the end of the paths.
 
+</div>
+<div class="">
+
+<img class="60" src="./images/low-power/clustered-voltage-scaling.png"
+  alt="Clustered Voltage-Scaling Inside a Logic Block">
+
+</div>
+</div>
+
 ## 4.7. Leakage as a Function of Design Time Threshold Voltage
 
 Next in our design space is controlling static leakage at design time via
@@ -830,35 +829,34 @@ Next in our design space is controlling static leakage at design time via
   (a $90\;mV$ reduction in $V_T$ increases leakage by an order of magnitude).
 - However, reducing $V_T$ decreases gate delay (increasing performance).
 
-<div class="grid2">
-<div class="top">
-<p class="subt">Leakage vs Design Time VT</p>
-
-<img class="60" src="./images/low-power/leakage-design-vt.png"
+<img class="20" src="./images/low-power/leakage-design-vt.png"
   alt="ID vs VGS for Low and High VT">
 
+<div class="grid2">
+<div class="">
+
+Therefore, we apply a **Dual-Thresholds** strategy:
+
+- Determine the _critical path(s)_ at design time and use **low-$V_T$ devices**
+  (shaded gray gates) on those timing-critical paths for speed.
+- Use **high-$V_T$ devices** (white gates) on all non-critical logic paths
+  for leakage control, slowing them down until all paths meet $T \ge t_{c-q} +
+  t_{plogic} + t_{su}$.
+
+A careful assignment of $V_T$ can **reduce total leakage by as much as $80\%$**.
+
+Unlike Multi-$V_{DD}$, **no level converters are needed** because all gates
+share the same voltage swing, so $V_T$ assignment can be done freely on a
+**per-gate or per-transistor basis** with no clustering required!
+
 </div>
-<div class="top">
-<p class="subt">Dual Thresholds in Logic Block</p>
+<div class="">
 
 <img class="60" src="./images/low-power/dual-vt-logic.png"
   alt="Dual-Thresholds Assignment Inside a Logic Block">
 
 </div>
 </div>
-
-Therefore, we apply a **Dual-Thresholds** strategy:
-
-- Determine the _critical path(s)_ at design time and use **low-$V_T$ devices**
-  (white gates) on those timing-critical paths for speed.
-- Use **high-$V_T$ devices** (shaded gray gates) on all non-critical logic paths
-  for leakage control, slowing them down until all paths meet $T \ge t_{c-q} +
-  t_{plogic} + t_{su}$.
-- A careful assignment of $V_T$ can **reduce total leakage by as much as
-  $80\%$**.
-- Unlike Multi-$V_{DD}$, **no level converters are needed** because all gates
-  share the same voltage swing, so $V_T$ assignment can be done freely on a
-  **per-gate or per-transistor basis** with no clustering required!
 
 ## 4.8. Evaluating Minimum Clock Period
 
@@ -922,7 +920,7 @@ are prime candidates for **Multi-$V_{DD}$** ($V_{DDL}$) or **Multi-$V_T$**
 
 ## 5.1. Bus Multiplexing and Correlated Data Streams
 
-Let's now explore architectural and microarchitectural low-power techniques.
+Let's now explore architectural and micro-architectural low-power techniques.
 Long on-chip **buses** are a major source of power dissipation due to high
 switching activities and large capacitive loading:
 
@@ -934,25 +932,14 @@ To reduce physical wiring area and interconnect capacitance, designers often
 ($S_1 \to D_1$ and $S_2 \to D_2$), a single multiplexed bus transfers $S_1$ on
 even clock cycles and $S_2$ on odd clock cycles.
 
-<div class="grid2">
-<div class="top">
-<p class="subt">Dedicated vs Time Multiplexed Bus</p>
-
-<img class="60" src="./images/low-power/bus-multiplexing.png"
+<img class="40" src="./images/low-power/bus-multiplexing.png"
   alt="Dedicated vs Time-Multiplexed Bus">
 
-</div>
-<div class="top">
-<p class="subt">Correlated Data Streams Switching</p>
+<div class="grid2">
+<div class="">
 
-<img class="60" src="./images/low-power/correlated-streams.png"
-  alt="Bit Switching Probabilities for Dedicated vs Muxed Bus">
-
-</div>
-</div>
-
-However, what happens if successive data samples within a stream are temporally
-**correlated** (e.g., high-order **sign bits** in DSP audio/video streams)?
+However, if successive data samples within a stream are temporally
+**correlated** (e.g., high-order **sign bits** in DSP audio/video streams):
 
 - On a **dedicated bus** (red curve), while the Least Significant Bits (LSBs,
   bits $0\text{--}4$) switch randomly with probability $0.5$, the Most
@@ -963,16 +950,27 @@ However, what happens if successive data samples within a stream are temporally
   correlation are completely lost**: because the bus alternates between samples
   from two independent, uncorrelated data streams ($S_1$ and $S_2$), every bit
   position from LSB to MSB switches with probability $0.5$!
-- **Architectural rules**:
-  - **Bus sharing should NOT be used** for **positively correlated** data
-    streams.
-  - **Bus sharing may prove advantageous** in a **negatively correlated** data
-    stream (where successive samples frequently switch sign bits), as multiplexing
-    turns near-$1.0$ switching back toward random $0.5$ switching.
+
+</div>
+<div class="">
+
+<img class="60" src="./images/low-power/correlated-streams.png"
+  alt="Bit Switching Probabilities for Dedicated vs Muxed Bus">
+
+</div>
+</div>
+
+In general the following **Architectural rules** must be followed:
+
+- **Bus sharing should NOT be used** for **positively correlated** data
+  streams.
+- **Bus sharing may prove advantageous** in a **negatively correlated** data
+  stream (where successive samples frequently switch sign bits), as multiplexing
+  turns near-$1.0$ switching back toward random $0.5$ switching.
 
 ## 5.2. Glitch Reduction by Pipelining
 
-At the microarchitectural level, another effective way to suppress dynamic power
+At the micro-architectural level, another effective way to suppress dynamic power
 is **Glitch Reduction by Pipelining**.
 
 <img class="40" src="./images/low-power/pipelining-glitches.png"
@@ -996,16 +994,23 @@ Moving to the middle column of our design space (**Non-active Modules**), the
 most popular and widespread method for power reduction of clock signals and idle
 functional units is **Clock Gating**.
 
-<div class="grid2">
-<div class="top">
-<p class="subt">Clock Gating Principle</p>
-
-<img class="60" src="./images/low-power/clock-gating.png"
+<img class="20" src="./images/low-power/clock-gating.png"
   alt="Clock Gating Circuit using OR Gate">
 
+<div class="grid2">
+<div class="">
+
+In **Clock Gating**, we **gate off the clock** to idle registers and functional
+units (e.g., disabling a floating-point unit during integer instructions, or
+disabling the _WriteBack_ `MDR` register on `No FP` / `No WB` instructions like
+branches and stores) using a gating logic gate (`clock` OR-ed with `disable`).
+
+Thus, when `disable` $= 1$, the OR gate output is held constantly high,
+freezing the register inputs so neither the register nor the downstream
+combinational functional unit dissipates dynamic switching power.
+
 </div>
-<div class="top">
-<p class="subt">Clock Gating in Pipelined Datapath</p>
+<div class="">
 
 <img class="60" src="./images/low-power/datapath-clock-gating.png"
   alt="Clock Gating in a 5-stage Pipelined Datapath">
@@ -1013,22 +1018,16 @@ functional units is **Clock Gating**.
 </div>
 </div>
 
-In **Clock Gating**, we **gate off the clock** to idle registers and functional
-units (e.g., disabling a floating-point unit during integer instructions, or
-disabling the _WriteBack_ `MDR` register on `No FP` / `No WB` instructions like
-branches and stores) using a gating logic gate (`clock` OR-ed with `disable`):
+Some **design considerations and trade-offs** that we have to take into account
+are:
 
-- When `disable` $= 1$, the OR gate output is held constantly high, freezing the
-  register inputs so neither the register nor the downstream combinational
-  functional unit dissipates dynamic switching power.
-- **Design considerations and trade-offs**:
-  - Requires additional control logic to generate the `disable` signal, which
-    increases control complexity and consumes a small amount of power.
-  - The `disable` signal is **timing critical** to avoid **clock glitches** at
-    the OR gate output.
-  - Introduces an additional gate delay (clock skew) on the clock signal, though
-    the **gating OR gate can replace an existing buffer** in the clock
-    distribution tree to equalize insertion delay.
+- Additional control logic required to generate the `disable` signal, which
+  increases control complexity and consumes a small amount of power.
+- The `disable` signal is **timing critical** to avoid **clock glitches** at
+  the OR gate output.
+- Introduction of an additional gate delay (clock skew) on the clock signal,
+  though the **gating OR gate can replace an existing buffer** in the clock
+  distribution tree to equalize insertion delay.
 
 ## 5.4. Run Time Dynamic Frequency and Voltage Scaling
 
@@ -1075,36 +1074,31 @@ cooling costs. Instead, systems rely on **Dynamic Thermal Management** (**DTM**)
 which operates like a fire-response system built around three fundamental
 components:
 
-1. **Trigger Mechanism** (the house on fire): _When_ do we enable DTM
-   techniques?
-2. **Initiation Mechanism** (the fire truck): _How_ do we enable the technique?
-3. **Response Mechanism** (the fire extinguisher): _What_ technique do we
-   enable?
+1. **Trigger Mechanism**: _When_ do we enable DTM techniques?
+2. **Initiation Mechanism**: _How_ do we enable the technique?
+3. **Response Mechanism**: _What_ technique do we enable?
 
 Let's examine **DTM Trigger Mechanisms** across two aspects:
 
 - **Mechanism — How to deduce temperature?**:
-  - **Direct approach**: using **on-chip temperature sensors**, which are based
-    on measuring the differential voltage change across **2 diodes of different
-    sizes**.
-  - Because hot-spots move across the die depending on the active functional
-    units, a chip **may require $> 1$ sensor**.
-  - Sensor **hysteresis and delay** are practical engineering problems that must
+  - The **Direct approach** is to use **on-chip temperature sensors**,
+    which are based on measuring the differential voltage change across
+    **2 diodes of different sizes**. This happens because hot-spots move across
+    the die depending on the active functional units, a chip **may require
+    $> 1$ sensor**.  
+    Sensor **hysteresis and delay** are practical engineering problems that must
     be accounted for.
-- **Policy — When to begin responding?**:
+- **Policy — When to begin responding?**: We have to choose the trigger level
+  to **exploit the difference between average and worst-case power**.
   - **Trigger level set too high**: requires a larger thermal margin, meaning
     **higher packaging and cooling costs**.
   - **Trigger level set too low**: causes **frequent triggering and a severe loss
     in performance**.
-  - **Design goal**: choose the trigger level to **exploit the difference
-    between average and worst-case power**.
-
-## 6.2. DTM Initiation and Response Mechanisms
 
 Once the thermal trigger threshold is crossed, **DTM Initiation and Response
 Mechanisms** take over:
 
-- **Operating system or microarchitectural control?**:
+- **Operating system or micro-architectural control?**:
   - Providing direct **hardware support** for initiation and response can
     **reduce the performance penalty by $20\text{--}30\%$** compared to slow OS
     software intervention.
@@ -1121,7 +1115,7 @@ Mechanisms** take over:
     clock cycles, **larger thermal windows smooth out short thermal spikes**
     without falsely triggering throttling.
 
-## 6.3. DTM Activation Cycle and Cost Savings
+## 6.2. DTM Activation Cycle and Cost Savings
 
 We can trace the complete timeline of a **DTM Activation and Deactivation
 Cycle**:
