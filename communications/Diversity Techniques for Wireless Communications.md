@@ -28,7 +28,10 @@ title: Diversity Techniques for Wireless Communications
   - [3.1. Modulation Coding Rate and Spectral Efficiency](#31-modulation-coding-rate-and-spectral-efficiency)
   - [3.2. Adaptive Modulation and Coding](#32-adaptive-modulation-and-coding)
 - [4. Spatial Diversity](#4-spatial-diversity)
-<!--toc:end-->
+  - [4.1. SIMO channel](#41-simo-channel)
+  - [4.2. MISO Channel](#42-miso-channel)
+    - [4.2.1. Channel Power Gain with MRC and MRT](#421-channel-power-gain-with-mrc-and-mrt)
+    <!--toc:end-->
 
 # 2. Diversity Techniques for Wireless Communications
 
@@ -546,7 +549,7 @@ Quality of Service (QoS):
 
 # 3. Frequency Diversity
 
-As we have said many times, OFDM is good to address frequence selectivity, but does
+As we have said many times, OFDM is good to address frequency selectivity, but does
 not remove fading.
 
 After CP removal and the FFT, the signal received on sub-carrier $n$ is:
@@ -706,11 +709,11 @@ prevalent in mobile communications. <small>(just remember that at the border of
 a cell we can get attenuation of more that `-100dB`)</small>
 
 > [!TIP]
-> It is possible to retreive such values on our phone by opening the _Phone
+> It is possible to retrieve such values on our phone by opening the _Phone
 > Dial_ app and writing:
 >
 > - **Android**: `*#*#4636#*#*`
-> - **IPhone**: `*3001#12345#*`
+> - **iPhone**: `*3001#12345#*`
 >
 > Still, some phones may not support this feature, and some carriers may
 > disable it.
@@ -720,7 +723,7 @@ a cell we can get attenuation of more that `-100dB`)</small>
 <div class="grid2">
 <div class="">
 
-A MIMO system uses $M$ transmit antennas and $N$ receive antennas.
+A MIMO system uses $N_t$ transmit antennas and $N_r$ receive antennas.
 
 Under a _narrowband_, _flat-fading_ model, the channel from
 a transmit antenna $t$ to a receive antenna $r$ is represented by a
@@ -731,7 +734,7 @@ The received signal can be expressed using matrix notation as:
 $$
 \mathbf{y} = \mathbf{H}\mathbf{x} + \mathbf{n}, \qquad
 \begin{align*}
-  \mathbf{H} \in \Complex^{N\times M} \\
+  \mathbf{H} \in \Complex^{N_r\times N_r} \\
   [\mathbf{H}]_{r,t} = h_{r,t}
 \end{align*}
 $$
@@ -777,5 +780,266 @@ on the existing bands:
   new band around $5\;GHz \to \lambda = 6\;cm$, and now a new band around
   $6\;GHz \to \lambda = 5\;cm$.
 - **5G NR** includes both _sub-6 GHz_ and _higher-frequency_ bands.
-  For example, `n78` operates arounf $3.5\;GHz \to \lambda \approx 8.6\;cm$.
+  For example, `n78` operates around $3.5\;GHz \to \lambda \approx 8.6\;cm$.
   NR specification also cover frequencies up to $71\;GHz$.
+
+At the receiver, we can use a _complex-baseband model_ for the waveform
+processing:
+
+- **Single-Carrier QAM**: matched filtering and symbol-rate sampling, with flat-fading
+  channel model.
+- **OFDM**: CP removal and unitary DFT, with a sufficient cyclic prefix. This is
+  valid for each sub-carrier.
+
+In general for a scalar link the signal model is:
+
+$$
+  y = hx +n
+$$
+
+Which can be expressed in matrix form for a MIMO system as:
+
+$$
+\mathbf{y} = \mathbf{H}\mathbf{x} + \mathbf{n}, \quad \mathbf{x} = \mathbf{Bs}
+$$
+
+Where $\mathbf{B}$ is the **spatial pre-coding matrix**, which maps data symbols
+onto the transmit antenna.
+
+Each column of this matrix, specifies the _antenna weights_ applied to the corresponding
+data stream $\mathbf{s}$, to produce the _transmit signal_ $\mathbf{x}$,
+which is later affected by the channel $\mathbf{H}$ and noise $\mathbf{n}$, generating
+the received observations $\mathbf{y}$.
+
+> [!NOTE]
+> Remember that the _Mean-Square Value_ and _Energy_ of the complex signal $s$ are:
+>
+> $$
+>  A = E\Set{\vert s \vert^2} = \frac{A}{2}
+> $$
+>
+> Noise samples at different receive antennas are _independent, zero-mean circularly
+> symmetric complex Gaussian variables_, with variance:
+>
+> $$
+> \sigma_n^2 = 2N_0
+> $$
+>
+> Under these hypotheses, the SNR for a unit-gain AWGN link is
+>
+> $$
+> \frac{A}{\sigma_n^2} = \frac{A}{2N_0} = \frac{E_s}{N_0}
+> $$
+
+## 4.1. SIMO channel
+
+<div class="grid2">
+<div class="">
+
+In a SIMO channel, we have $N_t = 1$ transmitter antenna, and $N_r > 1$
+receiver antennas.
+
+What the $i$-th antenna receives is the same transmitted signal, affected by a different
+channel coefficient $h_i$ and noise $n_i$:
+
+$$
+y_i = h_1 s + n_i, \quad i = 1, \dots, N_r
+$$
+
+To recover $s$ from the multiple observations, we can combine them using
+a **linear combiner** with a specific set of weights $w_i$ for each antenna:
+
+$$
+z = \sum_{i=1}^{N_r} w_i^\ast y_i = \mathbf{w}^H \mathbf{y}
+$$
+
+</div>
+<div class="">
+<img class="80" src="./images/diversity/simo-channel.png"
+      alt="SIMO Channel">
+</div>
+</div>
+
+The combining coefficients $w_i$ are not chosen arbitrarily, but they are selected
+to **maximize the SNR** of the combined signal $z$:
+
+$$
+  z = \sum_{i=1}^{N_r} w_i^\ast y_i =
+\sum_{i=1}^{N_r} w_i^\ast h_i s + \sum_{i=1}^{N_r} w_i^\ast n_i
+$$
+
+From this, we can compute the power of the _signal part_ and the _noise part_
+of $z$:
+
+$$
+\begin{align*}
+  E\Set{\left\vert \sum_{i=1}^{N_r} w_i^\ast h_i s \right\vert^2} &=
+A \cdot \left\vert \sum_{i=1}^{N_r} w_i^\ast h_i \right\vert^2 \\
+  E\Set{\left\vert \sum_{i=1}^{N_r} w_i^\ast n_i \right\vert^2} &=
+\sigma_n^2 \cdot \left\vert \sum_{i=1}^{N_r} w_i^\ast \right\vert^2 \\
+\end{align*}
+$$
+
+This means that the **Signal to Noise Ratio** of the combined signal $z$ is:
+
+$$
+SNR = \frac{\left\vert \sum_{i=1}^{N_r} w_i^\ast h_i \right\vert^2}
+{\left\vert \sum_{i=1}^{N_r} w_i^\ast \right\vert^2} \cdot
+\frac{A}{\sigma_n^2}
+$$
+
+By virtue of the **Schwarz Inequality**, we know that the numerator
+is upper bounded by:
+
+$$
+\begin{CD}
+{
+  \lang \mathbf{w}, \mathbf{h} \rang \leq \Vert \mathbf{w} \Vert \cdot \Vert
+\mathbf{h} \Vert
+} \\
+@VVV \\
+{
+  \left\vert \sum_{i=1}^{N_r} w_i^\ast h_i \right\vert^2 \leq
+  \sum_{i=1}^{N_r} \vert w_i \vert^2 \cdot
+  \sum_{i=1}^{N_r} \vert h_i \vert^2
+}
+\end{CD}
+$$
+
+With equality holding if the two vector are _proportional_.
+
+This means that, if we choose $w_i = h_i$, the SNR becomes:
+
+$$
+SNR = \frac{A}{\sigma_n^2} \cdot \sum_{i=1}^{N_r} \vert h_i \vert^2
+  = \frac{A}{\sigma_n^2} \cdot \Vert \mathbf{h} \Vert^2 =
+  = \frac{E_s}{N_0} \cdot \Vert \mathbf{h} \Vert^2
+$$
+
+This technique is called **Maximal Ratio Combining (MRC)**, and it is the optimal
+linear combining technique for a SIMO channel.
+
+## 4.2. MISO Channel
+
+<div class="grid2">
+<div class="">
+
+A MISO channel is the dual of a SIMO channel, with $N_t > 1$ transmit antennas
+and just one receive antenna $N_r = 1$.
+
+In this specific case, since we have multiple transmit antennas, but just
+one receive antenna, we can just transmit one signal at a time. However,
+we can multiply the signal by a different weight $b_j$ for each transmit antenna.
+
+$$
+x_j = b_j s, \quad j = 1, \dots, N_t
+$$
+
+At the receiver, the received signal is a linear combination of the transmitted
+signals, affected by the channel coefficients $h_j$ and the same noise $n$:
+
+$$
+y = \sum_{j=1}^{N_t} h_j x_j + n = \left(\sum_{j=1}^{N_t} h_j b_j \right) s + n
+$$
+
+</div>
+<div class="">
+<img class="80" src="./images/diversity/miso-channel.png"
+      alt="MISO Channel">
+</div>
+</div>
+
+Once again, we have to choose the weights $b_j$ to maximize the SNR of the
+received signal, without changing the power of the transmitted signal.
+
+In fact, using $b_j$ changes the power of the signal:
+
+$$
+E\Set{\sum_{j=1}^{N_t} \vert x_j \vert^2} = E\Set{\vert s \vert^2}
+\cdot \sum_{j=1}^{N_t} \vert b_j \vert^2 = A \cdot \Vert \mathbf{b} \Vert^2
+$$
+
+However, if $\Vert \mathbf{b} \Vert^2 = 1$, the transmitted power is unchanged.
+
+We won't see the demonstration, but just know that the optimal choice is to choose
+$b_j$ proportional to the _conjugate_ of the channel coefficients:
+
+$$
+b_j = \frac{h_j^\ast}{\Vert \mathbf{h} \Vert}
+$$
+
+This choice transforms the received signal:
+
+$$
+\begin{align*}
+y &= \left(\sum_{j=1}^{N_t} h_j b_j \right) s + n \\
+  &= \sum_{j=1}^{N_t} \frac{\vert h_j \vert^2}{\Vert \mathbf{h} \Vert} s + n \\
+  &= \Vert \mathbf{h} \Vert s + n
+\end{align*}
+$$
+
+This transformation is called **Maximal Ratio Transmission (MRT)**, and it is
+the optimal linear pre-coding technique for a MISO channel:
+
+$$
+SNR = \frac{A}{\sigma_n^2} \cdot \Vert \mathbf{h} \Vert^2
+  = \frac{E_s}{N_0} \cdot \Vert \mathbf{h} \Vert^2
+$$
+
+### 4.2.1. Channel Power Gain with MRC and MRT
+
+With MRT or MRC, the SNR is proportional to the _channel power gain_:
+
+$$
+g = \Vert \mathbf{h} \Vert^2 = \sum_{i=1}^{D} \vert h_i \vert^2,\qquad
+D = \begin{cases}
+  N_r & \text{for MRC} \\
+  N_t & \text{for MRT}
+\end{cases}
+$$
+
+We can see that the PDF of $g$ depends only on the number of antennas $D$.
+
+<figure class="75">
+<img class="50" src="./images/diversity/channel-power-gain.png"
+      alt="Channel Power Gain">
+<figcaption>
+
+We assume independent Rayleigh-fading channels, normalized so that
+$E\Set{\vert h_i \vert^2} = 1$.
+
+</figcaption>
+</figure>
+
+<div class="grid2">
+<div class="">
+
+We can see how:
+
+- **Array Gain**: the average channel power gain increases linearly, since
+  $E\Set{g} = D$.
+- **Diversity Gain**: the probability of a very small channel power gain
+  decreases exponentially, since $P(g < \epsilon) \sim \epsilon^D$.
+
+On the image on the right we can see the BER for different values of the SNR
+on a 4-QAM:
+
+- **In black**: what happens in a SISO system, with just one antenna and
+  Rayleigh fading
+- **In red**: the result of a AWGN channel, with no fading
+- **In blue**: the results of the two antennas with Rayleigh fading, which is the
+  same for MRC and MRT
+
+</div>
+<div class="">
+<img class="60" src="./images/diversity/channel-power-gain-ber.png"
+      alt="Channel Power Gain BER">
+</div>
+</div>
+
+> [!IMPORTANT]
+> The last chapter on the notes (**_MIMO: Spatial Multiplexing_**) was not
+> being included in the exam in the A.Y. 2026-2027 program, so I
+> didn't include it in this summary.
+>
+> If you want to see it, you can find it in Professor's official notes.
